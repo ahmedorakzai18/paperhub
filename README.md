@@ -1,7 +1,11 @@
 # PaperHub
 
+**Less Panic. More Past Papers.**
+
 A campus past-paper and notes hub for university students. Upload past papers
 once, help everyone.
+
+Live: https://paperhub-eight.vercel.app
 
 ## Stack
 
