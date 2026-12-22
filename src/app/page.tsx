@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 px-6 font-sans dark:bg-black">
@@ -14,6 +16,12 @@ export default function Home() {
         <p className="text-sm text-zinc-500 dark:text-zinc-500">
           Phase 1: project setup — building in the open after midterms.
         </p>
+        <Link
+          href="/papers"
+          className="rounded-full bg-[#ffa31a] px-5 py-2.5 text-sm font-medium text-zinc-900 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffa31a] focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-50 dark:focus-visible:ring-offset-black"
+        >
+          Browse sample papers
+        </Link>
       </main>
     </div>
   );
