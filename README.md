@@ -2,7 +2,7 @@
 
 University past papers, department by department.
 
-Live: https://paperhub-eight.vercel.app
+Live: https://puranaparcha.vercel.app
 
 ## Stack
 
