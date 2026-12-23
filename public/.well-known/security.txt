@@ -1,0 +1,6 @@
+Contact: mailto:puranaparcha@gmail.com
+Contact: https://puranaparcha.vercel.app/contact
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: en, ur
+Canonical: https://puranaparcha.vercel.app/.well-known/security.txt
+Policy: https://puranaparcha.vercel.app/contact

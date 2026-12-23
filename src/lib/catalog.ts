@@ -20,7 +20,37 @@ export type SamplePaper = {
   updatedStatus: string;
 };
 
+export const SITE_NAME = "Purana Parcha";
+export const SITE_TAGLINE = "University past papers, department by department.";
+export const INDEPENDENCE_NOTICE =
+  "Purana Parcha is a student-built archive. Not officially affiliated with any institute.";
+export const CONTACT_EMAIL = "puranaparcha@gmail.com";
+export const LIVE_URL = "https://puranaparcha.vercel.app";
 export const GITHUB_REPO_URL = "https://github.com/ahmedorakzai18/puranaparcha";
+export const LAST_UPDATED_DATE = "23 December 2026";
+
+export function mailtoHref(subject: string, body?: string): string {
+  const query = [
+    `subject=${encodeURIComponent(subject)}`,
+    body ? `body=${encodeURIComponent(body)}` : "",
+  ]
+    .filter(Boolean)
+    .join("&");
+  return `mailto:${CONTACT_EMAIL}?${query}`;
+}
+
+export function gmailComposeHref(subject: string, body?: string): string {
+  const query = [
+    "view=cm",
+    "fs=1",
+    `to=${encodeURIComponent(CONTACT_EMAIL)}`,
+    `su=${encodeURIComponent(subject)}`,
+    body ? `body=${encodeURIComponent(body)}` : "",
+  ]
+    .filter(Boolean)
+    .join("&");
+  return `https://mail.google.com/mail/?${query}`;
+}
 
 export const PREVIEW_DEPARTMENT_SLUG = "software-engineering";
 export const PREVIEW_SEMESTER = "Semester III";
@@ -257,9 +287,11 @@ export function groupPapersByCourse(
   }));
 }
 
-export const PREVIEW_COURSE_COUNT = new Set(
-  SAMPLE_PAPERS.map((paper) => paper.course),
-).size;
+export const SAMPLE_COURSES: string[] = Array.from(
+  new Set(SAMPLE_PAPERS.map((paper) => paper.course)),
+);
+
+export const PREVIEW_COURSE_COUNT = SAMPLE_COURSES.length;
 
 const previewYears = SAMPLE_PAPERS.map((paper) => paper.year);
 export const PREVIEW_YEAR_RANGE =

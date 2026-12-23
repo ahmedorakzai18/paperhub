@@ -63,6 +63,7 @@ html {
   background: var(--bg);
   color: var(--ink);
   color-scheme: light;
+  scroll-padding-top: 4.5rem;
 }
 
 html.dark {
@@ -76,9 +77,26 @@ body {
   overflow-x: hidden;
 }
 
-:where(a, button, input, select, summary):focus-visible {
+:where(a, button, input, select, textarea, summary):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes search-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .search-panel-enter {
+    animation: search-panel-in 150ms ease-out;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
