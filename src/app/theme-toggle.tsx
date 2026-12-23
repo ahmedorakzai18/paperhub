@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 
-const STORAGE_KEY = "paperhub-theme";
+const STORAGE_KEY = "purana-parcha-theme";
+const LEGACY_STORAGE_KEY = "paperhub-theme";
 const listeners = new Set<() => void>();
 
 function subscribe(callback: () => void) {
@@ -24,6 +25,7 @@ function setTheme(next: "light" | "dark") {
   document.documentElement.classList.toggle("dark", next === "dark");
   try {
     localStorage.setItem(STORAGE_KEY, next);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch {
     // Ignore storage errors (e.g. restricted browsing contexts).
   }

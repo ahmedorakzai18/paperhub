@@ -5,9 +5,9 @@ import PapersBrowser, { ArchiveBackButton } from "./papers-browser";
 import { PREVIEW_SEMESTER, SAMPLE_PAPERS } from "@/lib/catalog";
 
 export const metadata: Metadata = {
-  title: "Past Paper Archive | PaperHub",
+  title: "Past Paper Archive | Purana Parcha",
   description:
-    "Browse the PaperHub archive index by department, exam type, and year, or search the current Software Engineering Semester III sample listings.",
+    "Browse the Purana Parcha archive index by department, exam type, and year, or search the current Software Engineering Semester III sample listings.",
 };
 
 function BrowserFallback() {

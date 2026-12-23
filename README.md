@@ -1,9 +1,6 @@
-# PaperHub
+# Purana Parcha
 
-**Less Panic. More Past Papers.**
-
-A campus past-paper and notes hub for university students. Upload past papers
-once, help everyone.
+University past papers, department by department.
 
 Live: https://paperhub-eight.vercel.app
 

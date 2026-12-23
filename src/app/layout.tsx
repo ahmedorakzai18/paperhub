@@ -13,15 +13,25 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PaperHub",
+  title: "Purana Parcha",
   description:
-    "Student-built past-paper archive index for IMSciences Peshawar. Currently previewing Software Engineering Semester III sample listings.",
+    "University past papers, department by department. Currently previewing IMSciences Peshawar Software Engineering Semester III sample listings.",
 };
 
 const themeInitScript = `
 (function () {
   try {
-    var saved = localStorage.getItem("paperhub-theme");
+    var newKey = "purana-parcha-theme";
+    var oldKey = "paperhub-theme";
+    var saved = localStorage.getItem(newKey);
+    if (saved === null) {
+      var legacy = localStorage.getItem(oldKey);
+      if (legacy === "light" || legacy === "dark") {
+        saved = legacy;
+        localStorage.setItem(newKey, legacy);
+        localStorage.removeItem(oldKey);
+      }
+    }
     var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     var isDark = saved === "dark" || (saved !== "light" && prefersDark);
     document.documentElement.classList.toggle("dark", isDark);

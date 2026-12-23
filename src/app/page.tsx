@@ -33,19 +33,18 @@ export default function Home() {
 
         <main className="flex flex-col gap-5 sm:gap-6">
           <section
-            aria-labelledby="paperhub-title"
+            aria-labelledby="purana-parcha-title"
             className="flex flex-col items-center gap-3 border-b border-rule pb-5 text-center sm:gap-3.5 sm:pb-6"
           >
             <h1
-              id="paperhub-title"
+              id="purana-parcha-title"
               className="text-[clamp(2.125rem,5vw,3.5rem)] leading-none font-semibold tracking-tight text-ink"
             >
-              PaperHub
+              Purana Parcha
             </h1>
 
             <p className="max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-[15px]">
-              Past-paper index for IMSciences Peshawar. Browse by department,
-              exam type, and year.
+              University past papers, department by department.
             </p>
 
             <div className="flex w-full max-w-2xl flex-col gap-2.5 pt-1 sm:flex-row sm:items-stretch sm:justify-center">

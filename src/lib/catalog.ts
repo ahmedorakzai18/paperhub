@@ -20,7 +20,7 @@ export type SamplePaper = {
   updatedStatus: string;
 };
 
-export const GITHUB_REPO_URL = "https://github.com/ahmedorakzai18/paperhub";
+export const GITHUB_REPO_URL = "https://github.com/ahmedorakzai18/puranaparcha";
 
 export const PREVIEW_DEPARTMENT_SLUG = "software-engineering";
 export const PREVIEW_SEMESTER = "Semester III";
