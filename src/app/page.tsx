@@ -10,6 +10,7 @@ import {
   SITE_TAGLINE,
   countPapersForDepartment,
   getDepartmentBySlug,
+  getDepartmentPath,
 } from "@/lib/catalog";
 
 export default function Home() {
@@ -75,7 +76,7 @@ export default function Home() {
             </p>
           </div>
           <Link
-            href={`/papers?dept=${PREVIEW_DEPARTMENT_SLUG}`}
+            href={getDepartmentPath(PREVIEW_DEPARTMENT_SLUG)}
             className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-control border border-rule-strong bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-ink hover:bg-surface-subtle sm:min-h-9 sm:py-1.5"
           >
             Open preview &rarr;
@@ -108,7 +109,7 @@ export default function Home() {
             return (
               <li key={department.slug} className="min-w-0">
                 <Link
-                  href={`/papers?dept=${department.slug}`}
+                  href={getDepartmentPath(department.slug)}
                   className="flex min-h-14 w-full min-w-0 flex-col justify-center gap-1 px-4 py-3 text-left transition-colors hover:bg-surface-subtle sm:min-h-12 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-2.5"
                 >
                   <span className="min-w-0 text-sm leading-snug font-medium text-ink break-words">

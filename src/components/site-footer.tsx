@@ -13,7 +13,7 @@ const FOOTER_GROUPS: Array<{ heading: string; links: FooterLink[] }> = [
     links: [
       { label: "Papers", href: "/papers" },
       { label: "Departments", href: "/#departments-heading" },
-      { label: "Search", href: "/papers#archive-search" },
+      { label: "Search", href: "/search" },
       { label: "Saved on this device", href: "/saved" },
     ],
   },

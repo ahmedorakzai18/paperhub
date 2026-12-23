@@ -1,9 +1,16 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { SAMPLE_PAPERS } from "./catalog";
+import { track } from "./analytics";
+import { SAMPLE_PAPERS, resolvePaperId } from "./catalog";
 
 export const SAVED_STORAGE_KEY = "purana-parcha-saved";
+export const SAVED_STORAGE_VERSION = 2;
+
+type StoredSavedV2 = {
+  version: typeof SAVED_STORAGE_VERSION;
+  ids: string[];
+};
 
 const VALID_PAPER_IDS = new Set(SAMPLE_PAPERS.map((paper) => paper.id));
 const EMPTY_IDS: string[] = [];
@@ -12,29 +19,68 @@ const listeners = new Set<() => void>();
 let cachedRaw: string | null | undefined = undefined;
 let cachedIds: string[] = EMPTY_IDS;
 
-function parseIds(raw: string | null): string[] {
+function normalizeIds(rawList: unknown[]): string[] {
+  const valid: string[] = [];
+  const seen = new Set<string>();
+  for (const item of rawList) {
+    if (typeof item !== "string") continue;
+    const resolved = resolvePaperId(item);
+    if (resolved && VALID_PAPER_IDS.has(resolved) && !seen.has(resolved)) {
+      seen.add(resolved);
+      valid.push(resolved);
+    }
+  }
+  return valid.length > 0 ? valid : EMPTY_IDS;
+}
+
+function parseStoredIds(raw: string | null): {
+  ids: string[];
+  needsMigration: boolean;
+} {
   if (!raw) {
-    return EMPTY_IDS;
+    return { ids: EMPTY_IDS, needsMigration: false };
   }
 
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return EMPTY_IDS;
+
+    // Legacy v1 array format: ["discrete-midterm-2025", ...]
+    if (Array.isArray(parsed)) {
+      return { ids: normalizeIds(parsed), needsMigration: true };
     }
 
-    const valid: string[] = [];
-    const seen = new Set<string>();
-    for (const item of parsed) {
-      if (typeof item === "string" && VALID_PAPER_IDS.has(item) && !seen.has(item)) {
-        seen.add(item);
-        valid.push(item);
-      }
+    // Current v2 versioned format: { version: 2, ids: ["1001", ...] }
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "version" in parsed &&
+      "ids" in parsed &&
+      (parsed as StoredSavedV2).version === SAVED_STORAGE_VERSION &&
+      Array.isArray((parsed as StoredSavedV2).ids)
+    ) {
+      const normalized = normalizeIds((parsed as StoredSavedV2).ids);
+      const rawIds = (parsed as StoredSavedV2).ids;
+      const needsMigration = normalized.length !== rawIds.length;
+      return { ids: normalized, needsMigration };
     }
-    return valid.length > 0 ? valid : EMPTY_IDS;
+
+    // Unknown or corrupted schema: reset safely
+    return { ids: EMPTY_IDS, needsMigration: true };
   } catch {
-    return EMPTY_IDS;
+    // Corrupted JSON: ignore safely and clear on next write
+    return { ids: EMPTY_IDS, needsMigration: true };
   }
+}
+
+function serializeIds(ids: string[]): string | null {
+  if (ids.length === 0) {
+    return null;
+  }
+  const payload: StoredSavedV2 = {
+    version: SAVED_STORAGE_VERSION,
+    ids,
+  };
+  return JSON.stringify(payload);
 }
 
 function getSnapshot(): string[] {
@@ -46,9 +92,25 @@ function getSnapshot(): string[] {
   }
 
   if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    cachedIds = parseIds(raw);
+    const { ids, needsMigration } = parseStoredIds(raw);
+    if (needsMigration) {
+      const migratedRaw = serializeIds(ids);
+      try {
+        if (migratedRaw === null) {
+          localStorage.removeItem(SAVED_STORAGE_KEY);
+        } else {
+          localStorage.setItem(SAVED_STORAGE_KEY, migratedRaw);
+        }
+        cachedRaw = migratedRaw;
+      } catch {
+        cachedRaw = raw;
+      }
+    } else {
+      cachedRaw = raw;
+    }
+    cachedIds = ids;
   }
+
   return cachedIds;
 }
 
@@ -82,7 +144,8 @@ function subscribe(callback: () => void) {
 }
 
 function writeIds(nextIds: string[]) {
-  const raw = nextIds.length > 0 ? JSON.stringify(nextIds) : null;
+  const deduped = normalizeIds(nextIds);
+  const raw = serializeIds(deduped);
   try {
     if (raw === null) {
       localStorage.removeItem(SAVED_STORAGE_KEY);
@@ -94,34 +157,64 @@ function writeIds(nextIds: string[]) {
   }
 
   cachedRaw = raw;
-  cachedIds = nextIds.length > 0 ? nextIds : EMPTY_IDS;
+  cachedIds = deduped;
   for (const listener of listeners) {
     listener();
   }
 }
 
-export function toggleSavedPaper(paperId: string) {
-  if (!VALID_PAPER_IDS.has(paperId)) {
-    return;
+export function toggleSavedPaper(paperId: string): boolean {
+  const resolved = resolvePaperId(paperId);
+  if (!resolved || !VALID_PAPER_IDS.has(resolved)) {
+    return false;
   }
   const current = getSnapshot();
-  if (current.includes(paperId)) {
-    writeIds(current.filter((id) => id !== paperId));
-  } else {
-    writeIds([...current, paperId]);
+  const isAlreadySaved = current.includes(resolved);
+  if (isAlreadySaved) {
+    writeIds(current.filter((id) => id !== resolved));
+    track("save_toggle", { paper_id: resolved, action: "remove" });
+    return false;
   }
+  writeIds([resolved, ...current]);
+  track("save_toggle", { paper_id: resolved, action: "save" });
+  return true;
 }
 
 export function removeSavedPaper(paperId: string) {
+  const resolved = resolvePaperId(paperId);
+  if (!resolved) return;
   const current = getSnapshot();
-  if (!current.includes(paperId)) {
+  if (!current.includes(resolved)) {
     return;
   }
-  writeIds(current.filter((id) => id !== paperId));
+  writeIds(current.filter((id) => id !== resolved));
+  track("save_toggle", { paper_id: resolved, action: "remove" });
+}
+
+export function restoreSavedPaper(paperId: string, index = 0) {
+  const resolved = resolvePaperId(paperId);
+  if (!resolved || !VALID_PAPER_IDS.has(resolved)) {
+    return;
+  }
+  const current = getSnapshot();
+  if (current.includes(resolved)) {
+    return;
+  }
+  const next = [...current];
+  const insertAt = Math.min(Math.max(0, index), next.length);
+  next.splice(insertAt, 0, resolved);
+  writeIds(next);
+  track("save_toggle", { paper_id: resolved, action: "undo_restore" });
 }
 
 export function clearSavedPapers() {
   writeIds([]);
+  track("save_toggle", { action: "clear_all" });
+}
+
+export function replaceSavedPapers(ids: string[]) {
+  writeIds(ids);
+  track("save_toggle", { action: "undo_clear_all", count: ids.length });
 }
 
 export function useSavedPaperIds() {
@@ -135,9 +228,14 @@ export function useSavedPaperIds() {
   return {
     savedIds,
     isHydrated,
-    isSaved: (id: string) => savedIds.includes(id),
+    isSaved: (id: string) => {
+      const resolved = resolvePaperId(id);
+      return resolved !== null && savedIds.includes(resolved);
+    },
     toggleSaved: toggleSavedPaper,
     removeSaved: removeSavedPaper,
+    restoreSaved: restoreSavedPaper,
     clearSaved: clearSavedPapers,
+    replaceSaved: replaceSavedPapers,
   };
 }

@@ -11,6 +11,7 @@ import {
 } from "react";
 import ThemeToggle from "@/app/theme-toggle";
 import HeaderSearchPanel from "@/components/header-search-panel";
+import { track } from "@/lib/analytics";
 import { SITE_NAME } from "@/lib/catalog";
 
 type NavItem = {
@@ -250,7 +251,9 @@ export default function SiteHeader() {
   function toggleMenu() {
     clearCloseTimer();
     pointerInsidePanelRef.current = false;
-    setOpenPanel(menuOpen ? null : { kind: "menu", pathname });
+    const nextOpen = !menuOpen;
+    track("menu_toggle", { open: nextOpen });
+    setOpenPanel(nextOpen ? { kind: "menu", pathname } : null);
   }
 
   function toggleSearch() {

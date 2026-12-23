@@ -1,26 +1,86 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { track } from "@/lib/analytics";
 
 const STORAGE_KEY = "purana-parcha-theme";
 const LEGACY_STORAGE_KEY = "paperhub-theme";
+const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)";
+
+export type ThemeMode = "system" | "light" | "dark";
+type ResolvedTheme = "light" | "dark";
+type ThemeSnapshot = string | null;
+
 const listeners = new Set<() => void>();
+
+function readSavedMode(): ThemeMode {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === "light" || saved === "dark") {
+      return saved;
+    }
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy === "light" || legacy === "dark") {
+      localStorage.setItem(STORAGE_KEY, legacy);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      return legacy;
+    }
+  } catch {
+    // Ignore storage errors (e.g. restricted browsing contexts).
+  }
+  return "system";
+}
+
+function getSystemIsDark(): boolean {
+  try {
+    return window.matchMedia(COLOR_SCHEME_QUERY).matches;
+  } catch {
+    return false;
+  }
+}
+
+function applyThemeToDocument(mode: ThemeMode) {
+  const isDark = mode === "dark" || (mode === "system" && getSystemIsDark());
+  document.documentElement.classList.toggle("dark", isDark);
+  document.documentElement.dataset.themeMode = mode;
+}
+
+function notifyListeners() {
+  for (const listener of listeners) {
+    listener();
+  }
+}
 
 function subscribe(callback: () => void) {
   listeners.add(callback);
 
+  // Live-update whenever the PC/browser color scheme changes, ONLY while in System mode.
+  let mediaQuery: MediaQueryList | null = null;
+  function handleSystemChange() {
+    if (readSavedMode() === "system") {
+      applyThemeToDocument("system");
+      notifyListeners();
+    }
+  }
+
+  try {
+    mediaQuery = window.matchMedia(COLOR_SCHEME_QUERY);
+    if (typeof mediaQuery.addEventListener === "function") {
+      mediaQuery.addEventListener("change", handleSystemChange);
+    } else if (typeof mediaQuery.addListener === "function") {
+      mediaQuery.addListener(handleSystemChange);
+    }
+  } catch {
+    mediaQuery = null;
+  }
+
   function handleStorage(event: StorageEvent) {
-    if (event.key === null || event.key === STORAGE_KEY) {
-      const saved = (() => {
-        try {
-          return localStorage.getItem(STORAGE_KEY);
-        } catch {
-          return null;
-        }
-      })();
-      if (saved === "dark" || saved === "light") {
-        document.documentElement.classList.toggle("dark", saved === "dark");
-      }
+    if (
+      event.key === null ||
+      event.key === STORAGE_KEY ||
+      event.key === LEGACY_STORAGE_KEY
+    ) {
+      applyThemeToDocument(readSavedMode());
       callback();
     }
   }
@@ -29,45 +89,75 @@ function subscribe(callback: () => void) {
   return () => {
     listeners.delete(callback);
     window.removeEventListener("storage", handleStorage);
+    if (mediaQuery) {
+      if (typeof mediaQuery.removeEventListener === "function") {
+        mediaQuery.removeEventListener("change", handleSystemChange);
+      } else if (typeof mediaQuery.removeListener === "function") {
+        mediaQuery.removeListener(handleSystemChange);
+      }
+    }
   };
 }
 
-function getSnapshot(): "light" | "dark" {
-  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+// Encoded string snapshot so useSyncExternalStore gets referentially stable values.
+function getSnapshot(): ThemeSnapshot {
+  const mode = readSavedMode();
+  const resolved: ResolvedTheme = document.documentElement.classList.contains(
+    "dark",
+  )
+    ? "dark"
+    : "light";
+  return `${mode}:${resolved}`;
 }
 
-function getServerSnapshot(): null {
+function getServerSnapshot(): ThemeSnapshot {
   return null;
 }
 
-function setTheme(next: "light" | "dark") {
-  document.documentElement.classList.toggle("dark", next === "dark");
+function setManualTheme(next: ResolvedTheme) {
   try {
     localStorage.setItem(STORAGE_KEY, next);
     localStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch {
     // Ignore storage errors (e.g. restricted browsing contexts).
   }
-  for (const listener of listeners) {
-    listener();
-  }
+  applyThemeToDocument(next);
+  notifyListeners();
 }
 
 export default function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot,
+  );
 
-  function handleToggle() {
-    const current = getSnapshot();
-    setTheme(current === "dark" ? "light" : "dark");
+  let mode: ThemeMode | null = null;
+  let resolved: ResolvedTheme | null = null;
+  if (snapshot) {
+    const [rawMode, rawResolved] = snapshot.split(":");
+    mode =
+      rawMode === "light" || rawMode === "dark" || rawMode === "system"
+        ? rawMode
+        : "system";
+    resolved = rawResolved === "dark" ? "dark" : "light";
   }
 
-  const isDark = theme === "dark";
+  function handleToggle() {
+    const currentlyDark = document.documentElement.classList.contains("dark");
+    const next: ResolvedTheme = currentlyDark ? "light" : "dark";
+    setManualTheme(next);
+    track("theme_toggle", { theme: next, source: "manual" });
+  }
+
+  const isDark = resolved === "dark";
+  const nextLabel = isDark ? "light" : "dark";
   const label =
-    theme === null
-      ? "Toggle color theme"
-      : isDark
-        ? "Switch to light mode"
-        : "Switch to dark mode";
+    resolved === null || mode === null
+      ? "Toggle color theme (follows system preference by default)"
+      : mode === "system"
+        ? `Theme: System (${resolved}). Switch to ${nextLabel} mode`
+        : `Theme: ${mode} (manual). Switch to ${nextLabel} mode`;
 
   return (
     <button
@@ -75,7 +165,8 @@ export default function ThemeToggle() {
       onClick={handleToggle}
       aria-label={label}
       title={label}
-      aria-pressed={theme === null ? undefined : isDark}
+      aria-pressed={resolved === null ? undefined : isDark}
+      data-theme-mode={mode ?? "system"}
       className="group inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control focus-visible:outline-offset-0"
     >
       <span

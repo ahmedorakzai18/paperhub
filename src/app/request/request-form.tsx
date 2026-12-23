@@ -1,8 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { MessageActions } from "@/components/message-actions";
-import { DEPARTMENTS, SAMPLE_COURSES } from "@/lib/catalog";
+import {
+  DEPARTMENTS,
+  SAMPLE_COURSES,
+  getDepartmentBySlug,
+  getSemesterByValue,
+} from "@/lib/catalog";
 
 const DEFAULT_INSTITUTE = "IMSciences Peshawar";
 const OTHER_INSTITUTE_OPTION = "Other institute";
@@ -53,20 +59,40 @@ type Errors = {
 };
 
 export default function RequestForm() {
+  const searchParams = useSearchParams();
+  const initialDeptParam = searchParams.get("dept") ?? "";
+  const initialDeptSlug = initialDeptParam
+    ? getDepartmentBySlug(initialDeptParam)?.slug ?? ""
+    : "";
+  const initialCourse = searchParams.get("course") ?? "";
+  const initialExamParam = searchParams.get("exam") ?? "";
+  const initialExam = EXAM_TYPES.find(
+    (option) => option.toLowerCase() === initialExamParam.toLowerCase(),
+  ) ?? "";
+  const initialYearParam = searchParams.get("year") ?? "";
+  const initialYear = YEARS.includes(initialYearParam) ? initialYearParam : "";
+  const initialSemesterParam = searchParams.get("semester") ?? "";
+  const matchedSemester = initialSemesterParam
+    ? getSemesterByValue(initialSemesterParam)?.label ?? ""
+    : "";
+  const initialSemester = SEMESTERS.includes(matchedSemester)
+    ? matchedSemester
+    : "";
+
   const [step, setStep] = useState<StepNumber>(1);
   const [stepTransitionCount, setStepTransitionCount] = useState(0);
 
   // Step 1
   const [instituteOption, setInstituteOption] = useState(DEFAULT_INSTITUTE);
   const [otherInstitute, setOtherInstitute] = useState("");
-  const [departmentOption, setDepartmentOption] = useState("");
+  const [departmentOption, setDepartmentOption] = useState(initialDeptSlug);
   const [otherDepartment, setOtherDepartment] = useState("");
-  const [course, setCourse] = useState("");
+  const [course, setCourse] = useState(initialCourse);
 
   // Step 2
-  const [examType, setExamType] = useState("");
-  const [year, setYear] = useState("");
-  const [semester, setSemester] = useState("");
+  const [examType, setExamType] = useState(initialExam);
+  const [year, setYear] = useState(initialYear);
+  const [semester, setSemester] = useState(initialSemester);
 
   // Step 3 optional details
   const [moreDetailsOpen, setMoreDetailsOpen] = useState(false);

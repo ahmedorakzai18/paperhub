@@ -109,3 +109,7 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+html:has([data-sticky-back-link]) {
+  scroll-padding-top: 7.5rem;
+}

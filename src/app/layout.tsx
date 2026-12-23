@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import SiteHeader from "@/components/site-header";
 import SiteFooter from "@/components/site-footer";
-import { SITE_NAME, SITE_TAGLINE } from "@/lib/catalog";
+import ServiceWorkerRegister from "@/components/service-worker-register";
+import { LIVE_URL, SITE_NAME, SITE_TAGLINE } from "@/lib/catalog";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,9 +16,19 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(LIVE_URL),
   title: SITE_NAME,
   description: `${SITE_TAGLINE} Currently previewing IMSciences Peshawar Software Engineering Semester III sample listings.`,
+  alternates: {
+    canonical: "/",
+  },
 };
 
 const themeInitScript = `
@@ -35,8 +46,10 @@ const themeInitScript = `
       }
     }
     var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    var isDark = saved === "dark" || (saved !== "light" && prefersDark);
+    var isManual = saved === "light" || saved === "dark";
+    var isDark = saved === "dark" || (!isManual && prefersDark);
     document.documentElement.classList.toggle("dark", isDark);
+    document.documentElement.dataset.themeMode = isManual ? saved : "system";
   } catch (e) {}
 })();
 `;
@@ -60,6 +73,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Skip to main content
           </a>
           <SiteHeader />
+          <ServiceWorkerRegister />
           <main
             id="main-content"
             className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-5 sm:px-6 sm:py-6 lg:px-8"

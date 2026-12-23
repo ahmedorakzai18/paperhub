@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { MessageActions } from "@/components/message-actions";
 
@@ -19,9 +20,16 @@ type Errors = {
 };
 
 export default function ReportForm() {
+  const searchParams = useSearchParams();
+  const initialUrl = searchParams.get("url") ?? "";
+  const initialPaper = searchParams.get("paper") ?? "";
+  const initialDetails = initialPaper
+    ? `Paper ID #${initialPaper}: `
+    : "";
+
   const [problemType, setProblemType] = useState(PROBLEM_TYPES[0]);
-  const [pageUrl, setPageUrl] = useState("");
-  const [details, setDetails] = useState("");
+  const [pageUrl, setPageUrl] = useState(initialUrl);
+  const [details, setDetails] = useState(initialDetails);
   const [replyEmail, setReplyEmail] = useState("");
   const [errors, setErrors] = useState<Errors>({});
 

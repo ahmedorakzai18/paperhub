@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import InfoPageHeader from "@/components/info-page-header";
 import { MonitoredEmailBox } from "@/components/message-actions";
 import { SITE_NAME } from "@/lib/catalog";
@@ -19,7 +20,15 @@ export default function RequestPage() {
 
       <div className="flex max-w-3xl flex-col gap-5">
         <MonitoredEmailBox />
-        <RequestForm />
+        <Suspense
+          fallback={
+            <div className="border border-rule bg-surface px-4 py-6 text-sm text-ink-muted">
+              Loading request form...
+            </div>
+          }
+        >
+          <RequestForm />
+        </Suspense>
       </div>
     </article>
   );
